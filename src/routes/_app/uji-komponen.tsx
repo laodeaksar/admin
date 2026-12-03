@@ -13,9 +13,12 @@ import {
   Save,
   ShieldAlert,
   Trash2,
+  UserCheck,
+  XCircle,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
+import { RootError } from '@/components/feedback/root-error'
 import {
   DateField,
   NumberField,
@@ -26,6 +29,7 @@ import {
   TextField,
 } from '@/components/form'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
+import { Badge } from '@/components/ui/badge'
 import { DataTable, type DataTableColumnDef } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HeaderButton } from '@/components/ui/header-button'
@@ -124,6 +128,7 @@ function ComponentShowcaseRoute() {
   const [passwordFocused, setPasswordFocused] = useState(false)
   const [standaloneSearch, setStandaloneSearch] = useState('')
   const [lastFormSubmit, setLastFormSubmit] = useState<string | null>(null)
+  const [simulateRootError, setSimulateRootError] = useState(false)
 
   const handleSearchStateChange = (next: TableSearchParams) => {
     void navigate({
@@ -217,6 +222,20 @@ function ComponentShowcaseRoute() {
     }
   }
 
+  // Tampilkan pratinjau penuh RootError tanpa melempar error konsol palsu saat pengujian
+  if (simulateRootError) {
+    return (
+      <div className="fixed inset-0 z-40 overflow-y-auto bg-base-200">
+        <RootError
+          reset={() => {
+            setSimulateRootError(false)
+            toast.success('Tampilan berhasil dipulihkan dari halaman error.', 'Pulih')
+          }}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-8 pb-8">
       {/* 1. PageHeader dan HeaderButton */}
@@ -278,6 +297,78 @@ function ComponentShowcaseRoute() {
           </div>
           <div className="rounded-field bg-error p-3 text-xs font-medium text-error-content">
             Error
+          </div>
+        </div>
+
+        <div className="space-y-4 border-t border-base-300 pt-4">
+          <div>
+            <h3 className="text-sm font-semibold text-base-content">
+              Badge Lembut (badge-soft · bawaan badge-sm)
+            </h3>
+            <p className="text-xs text-base-content/70">
+              Komponen penanda status dengan warna lembut dari tema, mendukung ikon opsional di sisi kiri dan pilihan ukuran.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-base-content/70">
+                Semua Varian Warna Tema
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="neutral">Neutral</Badge>
+                <Badge variant="primary">Primary</Badge>
+                <Badge variant="secondary">Secondary</Badge>
+                <Badge variant="accent">Accent</Badge>
+                <Badge variant="info">Info</Badge>
+                <Badge variant="success">Success</Badge>
+                <Badge variant="warning">Warning</Badge>
+                <Badge variant="error">Error</Badge>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-base-content/70">
+                Contoh Status dengan Ikon Opsional
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="success" icon={CheckCircle2}>
+                  Hadir
+                </Badge>
+                <Badge variant="warning" icon={AlertTriangle}>
+                  Sakit
+                </Badge>
+                <Badge variant="info" icon={Info}>
+                  Izin
+                </Badge>
+                <Badge variant="error" icon={XCircle}>
+                  Alpha
+                </Badge>
+                <Badge variant="primary" icon={UserCheck}>
+                  Wali Kelas
+                </Badge>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-base-content/70">
+                Perbandingan Ukuran
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="primary" size="xs">
+                  Ukuran xs
+                </Badge>
+                <Badge variant="primary" size="sm">
+                  Ukuran sm (Bawaan)
+                </Badge>
+                <Badge variant="primary" size="md">
+                  Ukuran md
+                </Badge>
+                <Badge variant="primary" size="lg">
+                  Ukuran lg
+                </Badge>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -713,6 +804,14 @@ function ComponentShowcaseRoute() {
               >
                 <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                 <span>Simulasi 403 (/tanpa-akses)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSimulateRootError(true)}
+                className="btn btn-error btn-outline btn-sm gap-1.5"
+              >
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                <span>Simulasi Error Halaman</span>
               </button>
             </div>
           </div>

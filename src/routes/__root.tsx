@@ -9,9 +9,10 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { FileQuestion } from 'lucide-react'
-import { useEffect } from 'react'
+import { FileQuestion, Home } from 'lucide-react'
+import { type ReactNode, useEffect } from 'react'
 import { ConfirmProvider } from '@/components/feedback/confirm-dialog'
+import { RootError } from '@/components/feedback/root-error'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ToastProvider } from '@/components/ui/toast'
 import { registerGlobalErrorHandlers } from '@/lib/query-client'
@@ -28,6 +29,10 @@ import appCss from '@/styles/app.css?url'
 
 export interface RouterContext {
   queryClient: QueryClient
+}
+
+interface RootLoaderData {
+  initialTheme?: ThemePreference
 }
 
 // Membaca cookie pilihan tema langsung di server saat SSR agar HTML awal langsung memakai tema yang benar
@@ -85,20 +90,52 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
     ],
   }),
-  component: RootDocument,
-  notFoundComponent: RootNotFound,
+  shellComponent: RootDocument,
+  component: RootRouteComponent,
+  errorComponent: ({ reset }) => <RootError reset={reset} />,
+  notFoundComponent: () => <RootNotFound />,
 })
 
-function RootDocument() {
-  const { initialTheme } = Route.useLoaderData()
-  const navigate = useNavigate()
-  const currentPathname = useRouterState({ select: (state) => state.location.pathname })
+// Kerangka dokumen HTML utama yang selalu membungkus halaman normal, halaman error, maupun halaman 404
+function RootDocument({ children }: { children: ReactNode }) {
+  // Baca tema awal secara aman dari root match agar tidak ikut error bila loader gagal
+  const initialTheme = useRouterState({
+    select: (state) => {
+      const rootLoaderData = state.matches[0]?.loaderData as RootLoaderData | undefined
+      return rootLoaderData?.initialTheme ?? 'system'
+    },
+  })
 
   // Sinkronkan store tema dengan nilai cookie SSR dan pantau perubahan tema perangkat
   useEffect(() => {
     hydrateThemeStore(initialTheme)
     return subscribeToSystemTheme()
   }, [initialTheme])
+
+  // Atribut data-theme hanya diisi jika pengguna memilih tema manual; jika 'system', biarkan kosong agar mengikuti perangkat
+  const htmlThemeAttr = initialTheme === 'system' ? undefined : initialTheme
+
+  return (
+    <html lang="id" data-theme={htmlThemeAttr} suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body className="min-h-svh bg-base-200 text-base-content">
+        <InitialThemeContext.Provider value={initialTheme}>
+          <ToastProvider>
+            <ConfirmProvider>{children}</ConfirmProvider>
+          </ToastProvider>
+        </InitialThemeContext.Provider>
+        <Scripts />
+      </body>
+    </html>
+  )
+}
+
+// Komponen rute utama yang merender isi halaman aktif serta menghubungkan penanganan error akses global
+function RootRouteComponent() {
+  const navigate = useNavigate()
+  const currentPathname = useRouterState({ select: (state) => state.location.pathname })
 
   // Hubungkan penanganan error akses global QueryClient (401 -> /masuk, 403 -> /tanpa-akses)
   useEffect(() => {
@@ -116,28 +153,10 @@ function RootDocument() {
     })
   }, [navigate, currentPathname])
 
-  // Atribut data-theme hanya diisi jika pengguna memilih tema manual; jika 'system', biarkan kosong agar mengikuti perangkat
-  const htmlThemeAttr = initialTheme === 'system' ? undefined : initialTheme
-
-  return (
-    <html lang="id" data-theme={htmlThemeAttr} suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body className="min-h-svh bg-base-200 text-base-content">
-        <InitialThemeContext.Provider value={initialTheme}>
-          <ToastProvider>
-            <ConfirmProvider>
-              <Outlet />
-            </ConfirmProvider>
-          </ToastProvider>
-        </InitialThemeContext.Provider>
-        <Scripts />
-      </body>
-    </html>
-  )
+  return <Outlet />
 }
 
+// Halaman 404 ketika alamat tidak ditemukan
 function RootNotFound() {
   return (
     <div className="flex min-h-svh items-center justify-center bg-base-200 p-4">
@@ -147,8 +166,9 @@ function RootNotFound() {
           title="Halaman tidak ditemukan"
           description="Alamat yang Anda buka tidak tersedia atau sedang tidak aktif."
           action={
-            <Link to="/" className="btn btn-primary btn-sm">
-              Kembali ke Beranda
+            <Link to="/" className="btn btn-primary btn-sm min-h-10 gap-1.5 whitespace-nowrap">
+              <Home className="h-4 w-4" aria-hidden="true" />
+              <span>Kembali ke Beranda</span>
             </Link>
           }
         />
