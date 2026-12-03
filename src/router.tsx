@@ -3,7 +3,7 @@ import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query
 import { createQueryClient } from '@/lib/query-client'
 import { routeTree } from './routeTree.gen'
 
-// Membuat instance TanStack Router yang terhubung dengan QueryClient untuk SSR Query
+// Membuat instance TanStack Router yang terhubung dengan QueryClient dan session context
 export function getRouter() {
   const queryClient = createQueryClient()
 
@@ -11,6 +11,7 @@ export function getRouter() {
     routeTree,
     context: {
       queryClient,
+      session: null,
     },
     defaultPreload: 'intent',
     scrollRestoration: true,

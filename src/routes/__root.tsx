@@ -6,15 +6,16 @@ import {
   Outlet,
   Scripts,
   useNavigate,
+  useRouter,
   useRouterState,
 } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { FileQuestion, Home } from 'lucide-react'
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { ConfirmProvider } from '@/components/feedback/confirm-dialog'
 import { RootError } from '@/components/feedback/root-error'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ToastProvider } from '@/components/ui/toast'
+import { ToastProvider, useToast } from '@/components/ui/toast'
 import { registerGlobalErrorHandlers } from '@/lib/query-client'
 import {
   getThemeAntiFlickerScript,
@@ -24,11 +25,14 @@ import {
   subscribeToSystemTheme,
 } from '@/lib/theme-store'
 import { THEME_COOKIE_NAME } from '@/shared/constants/roles'
+import type { AuthSession } from '@/shared/types/auth'
 import type { ThemePreference } from '@/shared/types/common'
 import appCss from '@/styles/app.css?url'
 
+// Context bersama yang disediakan sekali di akar aplikasi (queryClient + session)
 export interface RouterContext {
   queryClient: QueryClient
+  session: AuthSession | null
 }
 
 interface RootLoaderData {
@@ -44,7 +48,21 @@ const getInitialThemeFromCookie = createServerFn({ method: 'GET' }).handler(
   },
 )
 
+// Mengambil sesi aktif sekali saat halaman dibuka atau di-invalidate, lalu dibagikan lewat Router Context
+const getSessionForRouterContext = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<AuthSession | null> => {
+    const { getRequest } = await import('@tanstack/react-start/server')
+    const { getServerSessionFromHeaders } = await import('@/server/auth')
+    const request = getRequest()
+    return getServerSessionFromHeaders(request.headers)
+  },
+)
+
 export const Route = createRootRouteWithContext<RouterContext>()({
+  beforeLoad: async () => {
+    const session = await getSessionForRouterContext()
+    return { session }
+  },
   loader: async () => {
     const initialTheme = await getInitialThemeFromCookie()
     return { initialTheme }
@@ -134,16 +152,37 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 // Komponen rute utama yang merender isi halaman aktif serta menghubungkan penanganan error akses global
 function RootRouteComponent() {
+  const router = useRouter()
   const navigate = useNavigate()
+  const toast = useToast()
+  const { queryClient } = Route.useRouteContext()
   const currentPathname = useRouterState({ select: (state) => state.location.pathname })
+  const currentHref = useRouterState({ select: (state) => state.location.href })
+  const lastUnauthorizedAtRef = useRef(0)
 
-  // Hubungkan penanganan error akses global QueryClient (401 -> /masuk, 403 -> /tanpa-akses)
+  // Hubungkan penanganan error akses global QueryClient (401 -> toast + /masuk, 403 -> /tanpa-akses)
   useEffect(() => {
     return registerGlobalErrorHandlers({
       onUnauthorized: () => {
-        if (currentPathname !== '/masuk') {
-          void navigate({ to: '/masuk' })
+        if (currentPathname === '/masuk') {
+          return
         }
+
+        const now = Date.now()
+        if (now - lastUnauthorizedAtRef.current < 2000) {
+          return
+        }
+        lastUnauthorizedAtRef.current = now
+
+        queryClient.clear()
+        toast.warning('Sesi Anda telah berakhir. Silakan masuk kembali.', 'Sesi Berakhir')
+        void router.invalidate().finally(() => {
+          void navigate({
+            to: '/masuk',
+            search: { redirect: currentHref },
+            replace: true,
+          })
+        })
       },
       onForbidden: () => {
         if (currentPathname !== '/tanpa-akses') {
@@ -151,7 +190,7 @@ function RootRouteComponent() {
         }
       },
     })
-  }, [navigate, currentPathname])
+  }, [navigate, router, toast, queryClient, currentPathname, currentHref])
 
   return <Outlet />
 }

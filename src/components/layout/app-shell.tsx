@@ -1,25 +1,45 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { BookOpen, FlaskConical, Home, Menu, X } from 'lucide-react'
+import {
+  BookOpen,
+  FlaskConical,
+  KeyRound,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  UserCheck,
+  X,
+} from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { USER_ROLE_LABELS } from '@/shared/constants/roles'
+import type { AuthUser } from '@/shared/types/auth'
 import { ThemeToggle } from './theme-toggle'
 
 export interface AppShellNavItem {
   to: string
   label: string
-  icon: typeof Home
+  icon: typeof LayoutDashboard
 }
 
 export interface AppShellProps {
   children: ReactNode
+  user?: AuthUser | null
+  onLogout?: () => void
+  isLoggingOut?: boolean
 }
 
-// Menu navigasi sementara pada Tahap 1 (hanya halaman yang benar-benar ada, tanpa tautan mati)
-function getPlaceholderNavItems(): AppShellNavItem[] {
+// Menu navigasi untuk halaman yang benar-benar sudah tersedia pada Tahap 2 (tanpa tautan mati)
+function getAvailableNavItems(): AppShellNavItem[] {
   const items: AppShellNavItem[] = [
     {
-      to: '/',
-      label: 'Beranda',
-      icon: Home,
+      to: '/dasbor',
+      label: 'Dasbor',
+      icon: LayoutDashboard,
+    },
+    {
+      to: '/ganti-kata-sandi',
+      label: 'Ganti Kata Sandi',
+      icon: KeyRound,
     },
   ]
 
@@ -34,11 +54,11 @@ function getPlaceholderNavItems(): AppShellNavItem[] {
   return items
 }
 
-// Kerangka halaman utama setelah login (_app): header, sidebar desktop, drawer HP, dan ThemeToggle
-export function AppShell({ children }: AppShellProps) {
+// Kerangka halaman utama setelah login (_app): header, sidebar desktop, drawer HP, info peran, logout, dan ThemeToggle
+export function AppShell({ children, user, onLogout, isLoggingOut = false }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const navItems = getPlaceholderNavItems()
+  const navItems = getAvailableNavItems()
 
   // Menutup drawer HP saat tombol Escape ditekan
   useEffect(() => {
@@ -76,6 +96,46 @@ export function AppShell({ children }: AppShellProps) {
     </nav>
   )
 
+  const renderUserCard = () => {
+    if (!user) return null
+    const roleLabel = USER_ROLE_LABELS[user.role]
+    const identifierText = user.role === 'siswa' ? `NISN ${user.nisn ?? '-'}` : user.email
+
+    return (
+      <div className="space-y-2.5 border-t border-base-300 p-3">
+        <div className="space-y-1 px-1">
+          <p className="truncate text-sm font-semibold text-base-content">{user.name}</p>
+          <p className="truncate text-xs text-base-content/65">{identifierText}</p>
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <Badge variant="primary" size="xs">
+              {roleLabel}
+            </Badge>
+            {user.isHomeroomTeacher ? (
+              <Badge variant="info" size="xs" icon={UserCheck}>
+                Wali Kelas
+              </Badge>
+            ) : null}
+          </div>
+        </div>
+
+        {onLogout ? (
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false)
+              onLogout()
+            }}
+            disabled={isLoggingOut}
+            className="btn btn-outline btn-sm min-h-10 w-full justify-start gap-2 border-base-300 text-base-content hover:border-error/40 hover:bg-error/10 hover:text-error"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span>{isLoggingOut ? 'Sedang keluar...' : 'Keluar'}</span>
+          </button>
+        ) : null}
+      </div>
+    )
+  }
+
   return (
     <div className="flex min-h-svh flex-col bg-base-200 text-base-content lg:flex-row">
       {/* Sidebar tetap untuk layar desktop */}
@@ -91,16 +151,17 @@ export function AppShell({ children }: AppShellProps) {
 
         <div className="flex-1 overflow-y-auto">{renderNavLinks()}</div>
 
-        <div className="border-t border-base-300 p-3">
-          <p className="px-2 text-xs leading-relaxed text-base-content/60">
-            Menu fitur administrasi guru akan ditambahkan pada tahap berikutnya.
-          </p>
-        </div>
+        {renderUserCard()}
       </aside>
 
       {/* Laci navigasi (drawer) khusus layar HP/tablet */}
       {mobileMenuOpen ? (
-        <div className="fixed inset-0 z-30 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Menu navigasi">
+        <div
+          className="fixed inset-0 z-30 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu navigasi"
+        >
           <div
             className="fixed inset-0 bg-neutral/60"
             onClick={() => setMobileMenuOpen(false)}
@@ -128,6 +189,8 @@ export function AppShell({ children }: AppShellProps) {
 
             <div className="flex-1 overflow-y-auto">{renderNavLinks()}</div>
 
+            {renderUserCard()}
+
             <div className="border-t border-base-300 p-3">
               <ThemeToggle showLabel className="w-full justify-start" />
             </div>
@@ -149,7 +212,7 @@ export function AppShell({ children }: AppShellProps) {
             </button>
 
             <Link
-              to="/"
+              to="/dasbor"
               className="flex items-center gap-2 text-base font-bold tracking-tight whitespace-nowrap text-base-content lg:hidden"
             >
               <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -163,12 +226,21 @@ export function AppShell({ children }: AppShellProps) {
 
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
+            {onLogout ? (
+              <button
+                type="button"
+                onClick={onLogout}
+                disabled={isLoggingOut}
+                className="btn btn-ghost btn-sm min-h-9 gap-1.5 text-base-content/80 hover:text-error sm:inline-flex hidden"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Keluar</span>
+              </button>
+            ) : null}
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-          {children}
-        </main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">{children}</main>
       </div>
     </div>
   )

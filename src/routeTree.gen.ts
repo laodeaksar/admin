@@ -11,9 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as GantiKataSandiRouteImport } from './routes/ganti-kata-sandi'
 import { Route as MasukRouteImport } from './routes/masuk'
 import { Route as TanpaAksesRouteImport } from './routes/tanpa-akses'
+import { Route as AppDasborRouteImport } from './routes/_app/dasbor'
 import { Route as AppUjiKomponenRouteImport } from './routes/_app/uji-komponen'
+import { Route as ApiSplatRouteImport } from './routes/api/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GantiKataSandiRoute = GantiKataSandiRouteImport.update({
+  id: '/ganti-kata-sandi',
+  path: '/ganti-kata-sandi',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MasukRoute = MasukRouteImport.update({
@@ -34,51 +42,89 @@ const TanpaAksesRoute = TanpaAksesRouteImport.update({
   path: '/tanpa-akses',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppDasborRoute = AppDasborRouteImport.update({
+  id: '/dasbor',
+  path: '/dasbor',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUjiKomponenRoute = AppUjiKomponenRouteImport.update({
   id: '/uji-komponen',
   path: '/uji-komponen',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiSplatRoute = ApiSplatRouteImport.update({
+  id: '/api/$',
+  path: '/api/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ganti-kata-sandi': typeof GantiKataSandiRoute
   '/masuk': typeof MasukRoute
   '/tanpa-akses': typeof TanpaAksesRoute
+  '/dasbor': typeof AppDasborRoute
   '/uji-komponen': typeof AppUjiKomponenRoute
+  '/api/$': typeof ApiSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ganti-kata-sandi': typeof GantiKataSandiRoute
   '/masuk': typeof MasukRoute
   '/tanpa-akses': typeof TanpaAksesRoute
+  '/dasbor': typeof AppDasborRoute
   '/uji-komponen': typeof AppUjiKomponenRoute
+  '/api/$': typeof ApiSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/ganti-kata-sandi': typeof GantiKataSandiRoute
   '/masuk': typeof MasukRoute
   '/tanpa-akses': typeof TanpaAksesRoute
+  '/_app/dasbor': typeof AppDasborRoute
   '/_app/uji-komponen': typeof AppUjiKomponenRoute
+  '/api/$': typeof ApiSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/masuk' | '/tanpa-akses' | '/uji-komponen'
+  fullPaths:
+    | '/'
+    | '/ganti-kata-sandi'
+    | '/masuk'
+    | '/tanpa-akses'
+    | '/dasbor'
+    | '/uji-komponen'
+    | '/api/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/masuk' | '/tanpa-akses' | '/uji-komponen'
+  to:
+    | '/'
+    | '/ganti-kata-sandi'
+    | '/masuk'
+    | '/tanpa-akses'
+    | '/dasbor'
+    | '/uji-komponen'
+    | '/api/$'
   id:
     | '__root__'
     | '/'
     | '/_app'
+    | '/ganti-kata-sandi'
     | '/masuk'
     | '/tanpa-akses'
+    | '/_app/dasbor'
     | '/_app/uji-komponen'
+    | '/api/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  GantiKataSandiRoute: typeof GantiKataSandiRoute
   MasukRoute: typeof MasukRoute
   TanpaAksesRoute: typeof TanpaAksesRoute
+  ApiSplatRoute: typeof ApiSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -97,6 +143,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ganti-kata-sandi': {
+      id: '/ganti-kata-sandi'
+      path: '/ganti-kata-sandi'
+      fullPath: '/ganti-kata-sandi'
+      preLoaderRoute: typeof GantiKataSandiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/masuk': {
       id: '/masuk'
       path: '/masuk'
@@ -111,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TanpaAksesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/dasbor': {
+      id: '/_app/dasbor'
+      path: '/dasbor'
+      fullPath: '/dasbor'
+      preLoaderRoute: typeof AppDasborRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/uji-komponen': {
       id: '/_app/uji-komponen'
       path: '/uji-komponen'
@@ -118,14 +178,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUjiKomponenRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/$': {
+      id: '/api/$'
+      path: '/api/$'
+      fullPath: '/api/$'
+      preLoaderRoute: typeof ApiSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppDasborRoute: typeof AppDasborRoute
   AppUjiKomponenRoute: typeof AppUjiKomponenRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppDasborRoute: AppDasborRoute,
   AppUjiKomponenRoute: AppUjiKomponenRoute,
 }
 
@@ -134,8 +203,10 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  GantiKataSandiRoute: GantiKataSandiRoute,
   MasukRoute: MasukRoute,
   TanpaAksesRoute: TanpaAksesRoute,
+  ApiSplatRoute: ApiSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
